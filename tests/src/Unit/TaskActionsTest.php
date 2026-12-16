@@ -105,6 +105,38 @@ class TaskActionsTest extends UnitTestCase {
   }
 
   /**
+   * Only Done on a donor's thank-you fills in the gift's Thank You date.
+   */
+  public function testThanksDonor(): void {
+    $this->assertTrue(TaskActions::thanksDonor('done', 'makerspace_donor_thanks', 5284));
+    $this->assertFalse(TaskActions::thanksDonor('done', 'makerspace_donor_thanks', 0));
+    $this->assertFalse(TaskActions::thanksDonor('done', 'makerspace_tribute_notice', 5284));
+    $this->assertFalse(TaskActions::thanksDonor('done', 'Meeting', 5284));
+    foreach (['not_needed', 'waiting', 'snooze', 'note'] as $action) {
+      $this->assertFalse(TaskActions::thanksDonor($action, 'makerspace_donor_thanks', 5284));
+    }
+  }
+
+  /**
+   * Gift tasks are dated the day they are done; a meeting keeps its date.
+   */
+  public function testDatedWhenDone(): void {
+    $this->assertTrue(TaskActions::datedWhenDone('done', 'makerspace_donor_thanks'));
+    $this->assertTrue(TaskActions::datedWhenDone('done', 'makerspace_tribute_notice'));
+    $this->assertFalse(TaskActions::datedWhenDone('done', 'Meeting'));
+    $this->assertFalse(TaskActions::datedWhenDone('not_needed', 'makerspace_donor_thanks'));
+  }
+
+  /**
+   * Do-not-mail and do-not-email show; unset flags do not.
+   */
+  public function testContactFlags(): void {
+    $this->assertSame([], TaskActions::contactFlags(['do_not_mail' => FALSE]));
+    $this->assertSame(['Do not mail'], TaskActions::contactFlags(['do_not_mail' => TRUE, 'do_not_email' => FALSE]));
+    $this->assertSame(['Do not mail', 'Do not email'], TaskActions::contactFlags(['do_not_mail' => 1, 'do_not_email' => 1]));
+  }
+
+  /**
    * Reply links need a valid address and carry the subject.
    */
   public function testMailto(): void {

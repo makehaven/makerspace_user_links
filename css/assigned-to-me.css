@@ -46,6 +46,15 @@
   margin-bottom: 0.6rem;
   overflow-wrap: anywhere;
 }
+.mh-task__privacy {
+  display: inline-block;
+  padding: 0.1rem 0.5rem;
+  border: 1px solid var(--mh-color-brand-primary, #8b1919);
+  border-radius: 4px;
+  color: var(--mh-color-brand-primary, #8b1919);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
 .mh-task__address {
   margin-top: 0.35rem;
 }

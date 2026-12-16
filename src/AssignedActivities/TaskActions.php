@@ -139,6 +139,45 @@ final class TaskActions {
   }
 
   /**
+   * Whether finishing a task also fills in the gift's Thank You date.
+   *
+   * Kate (2026-12-15) was entering it by hand after every letter. Only the
+   * donor's own thank-you counts: telling an honoree or a family is not it.
+   */
+  public static function thanksDonor(string $action, string $typeName, int $sourceRecordId): bool {
+    return $action === 'done' && $typeName === 'makerspace_donor_thanks' && $sourceRecordId > 0;
+  }
+
+  /**
+   * Whether finishing a task moves its date to the day it was done.
+   *
+   * A gift task's date is its due date, so a letter mailed early was filed
+   * days in the future (Kate, 2026-12-15). Other types keep their date: it can
+   * be when a meeting or call took place.
+   */
+  public static function datedWhenDone(string $action, string $typeName): bool {
+    return $action === 'done' && in_array($typeName, self::GIFT_TYPES, TRUE);
+  }
+
+  /**
+   * The contact's CiviCRM privacy flags that matter for a reply or a letter.
+   *
+   * Kate (2026-12-14) needed to see these before mailing a thank-you.
+   *
+   * @param array $contact
+   *   Keys do_not_mail, do_not_email.
+   *
+   * @return string[]
+   *   Labels, e.g. ['Do not mail'].
+   */
+  public static function contactFlags(array $contact): array {
+    return array_values(array_filter([
+      !empty($contact['do_not_mail']) ? 'Do not mail' : '',
+      !empty($contact['do_not_email']) ? 'Do not email' : '',
+    ], 'strlen'));
+  }
+
+  /**
    * A mailto: link that replies about the task, or '' without an email.
    */
   public static function mailto(string $email, string $subject): string {

@@ -8,6 +8,7 @@ use Drupal\Core\Url;
 use Civi\Api4\Contact;
 use Civi\Api4\Activity;
 use Civi\Api4\ActivityContact;
+use Civi\Api4\Contribution;
 use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\Session\AccountInterface;
 
@@ -157,14 +158,16 @@ class AssignedActivities {
   }
 
   /**
-   * Email, phone and mailing address of a contact, for the task card.
+   * Email, phone, mailing address and privacy flags, for the task card.
    *
    * @return array
-   *   Keys email, phone, address (lines).
+   *   Keys email, phone, address (lines), flags (labels).
    */
   public function contactCard(int $contactId): array {
     $contact = Contact::get(FALSE)
       ->addSelect(
+        'do_not_mail',
+        'do_not_email',
         'email_primary.email',
         'phone_primary.phone',
         'address_primary.street_address',
@@ -186,6 +189,7 @@ class AssignedActivities {
       'email' => trim((string) ($contact['email_primary.email'] ?? '')),
       'phone' => trim((string) ($contact['phone_primary.phone'] ?? '')),
       'address' => TaskActions::addressLines($address),
+      'flags' => TaskActions::contactFlags($contact),
     ];
   }
 
@@ -204,6 +208,9 @@ class AssignedActivities {
 
   /**
    * Applies a one-click action and optional note to an activity.
+   *
+   * Finishing a gift task dates it today, and finishing a donor's thank-you
+   * also fills in the gift's Thank You date when it is empty.
    *
    * @param int $activityId
    *   The activity; the caller has checked it is assigned to the actor.
@@ -224,10 +231,12 @@ class AssignedActivities {
     }
     $now = \Drupal::time()->getRequestTime();
     $current = Activity::get(FALSE)
-      ->addSelect('details')
+      ->addSelect('details', 'activity_type_id:name', 'source_record_id')
       ->addWhere('id', '=', $activityId)
       ->execute()
       ->first();
+    $type = (string) ($current['activity_type_id:name'] ?? '');
+    $gift = (int) ($current['source_record_id'] ?? 0);
     $details = (string) ($current['details'] ?? '');
     $details = TaskActions::appendNote($details, TaskActions::historyLine($action, $note), $actor, $now);
 
@@ -240,7 +249,18 @@ class AssignedActivities {
     if ($action === 'snooze') {
       $update->addValue('activity_date_time', TaskActions::snoozeDate($now));
     }
+    elseif (TaskActions::datedWhenDone($action, $type)) {
+      $update->addValue('activity_date_time', date('Y-m-d H:i:s', $now));
+    }
     $update->execute();
+    if (TaskActions::thanksDonor($action, $type, $gift)) {
+      // Never overwrites a date staff entered.
+      Contribution::update(FALSE)
+        ->addWhere('id', '=', $gift)
+        ->addWhere('thankyou_date', 'IS NULL')
+        ->addValue('thankyou_date', date('Y-m-d H:i:s', $now))
+        ->execute();
+    }
     return (bool) $spec['closes'];
   }
 

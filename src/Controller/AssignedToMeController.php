@@ -76,7 +76,7 @@ class AssignedToMeController extends ControllerBase {
    * One task card.
    */
   protected function card(array $row): array {
-    $contact = ['email' => '', 'phone' => '', 'address' => []];
+    $contact = ['email' => '', 'phone' => '', 'address' => [], 'flags' => []];
     if ($row['target_id']) {
       $contact = $this->activities->contactCard($row['target_id']);
     }
@@ -106,6 +106,7 @@ class AssignedToMeController extends ControllerBase {
       '#type' => 'inline_template',
       '#template' => '<div class="mh-task__who">'
       . '{% if targets %}<div><strong>{{ targets }}</strong></div>{% endif %}'
+      . '{% if flags %}<div>{% for flag in flags %}<span class="mh-task__privacy">{{ flag }}</span>{% if not loop.last %} {% endif %}{% endfor %}</div>{% endif %}'
       . '{% if email %}<div><a href="mailto:{{ email }}">{{ email }}</a></div>{% endif %}'
       . '{% if phone %}<div><a href="tel:{{ phone }}">{{ phone }}</a></div>{% endif %}'
       . '{% if address %}<div class="mh-task__address"><span class="mh-task__label">{{ "Mailing address"|t }}</span><address>{% for line in address %}{{ line }}{% if not loop.last %}<br>{% endif %}{% endfor %}</address></div>{% endif %}'
@@ -116,6 +117,7 @@ class AssignedToMeController extends ControllerBase {
         'email' => $contact['email'],
         'phone' => $contact['phone'],
         'address' => $contact['address'],
+        'flags' => $contact['flags'],
         'source' => $row['source'],
       ],
     ];
